@@ -162,7 +162,12 @@ namespace dnlib.DotNet {
 				UTF8String.IsNullOrEmpty(asm.Culture) &&
 				((asmName = UTF8String.ToSystemStringOrEmpty(asm.Name)).Equals("mscorlib", StringComparison.OrdinalIgnoreCase) ||
 				asmName.Equals("System.Runtime", StringComparison.OrdinalIgnoreCase) ||
-				asmName.Equals("corefx", StringComparison.OrdinalIgnoreCase));
+				asmName.Equals("corefx", StringComparison.OrdinalIgnoreCase) ||
+				// .NET Core/5+'s actual core library: the facade assemblies (System.Runtime, etc.)
+				// type-forward their well-known types (ValueType, Enum, Decimal, ...) here, so any
+				// BCL-aware check gated on IsCorLib() (IsValueType, IsEnum, ...) needs to recognize
+				// it too, or every modern value type/enum is silently misclassified as a reference type.
+				asmName.Equals("System.Private.CoreLib", StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
