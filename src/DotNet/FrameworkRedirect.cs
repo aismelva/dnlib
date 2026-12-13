@@ -308,6 +308,16 @@ namespace dnlib.DotNet {
 			if (!sourceModule.IsClr20 && !sourceModule.IsClr40)
 				return;
 
+			// .NET Core/5+ assemblies always report v4.0.30319 in their COR20 header for
+			// backward compatibility, which makes IsClr40 true for them too. A reference
+			// version of 5.0.0.0 or higher never existed on .NET Framework, so it can only
+			// be a genuine modern reference (e.g. System.Runtime, 8.0.0.0) -- redirecting it
+			// down to this table's hardcoded 4.0.0.0 would point it at the wrong (.NET
+			// Framework GAC) assembly instead of letting the real search (probePath, etc.)
+			// find the correct one.
+			if (assembly.Version != null && assembly.Version.Major >= 5)
+				return;
+
 			FrameworkRedirectInfo redirect;
 			if (!(sourceModule.IsClr20 ? frmRedir2 : frmRedir4).TryGetValue(assembly.Name, out redirect))
 				return;
