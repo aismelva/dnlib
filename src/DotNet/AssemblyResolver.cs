@@ -752,6 +752,37 @@ namespace dnlib.DotNet {
 				AddIfExists(paths, windir, @"Microsoft.NET\Framework\v1.1.4322");
 				AddIfExists(paths, windir, @"Microsoft.NET\Framework\v1.0.3705");
 			}
+
+			// .NET Core/5+ assemblies (System.Runtime, System.Drawing.Common, etc.) live
+			// in per-runtime shared framework folders, never in the GAC. Without this, every
+			// modern target needs its runtime folder(s) added by hand via probePath before
+			// any type/member resolution can succeed.
+			AddDotNetSharedDirs(paths, dirPF);
+			if (!StringComparer.OrdinalIgnoreCase.Equals(dirPF, dirPFx86))
+				AddDotNetSharedDirs(paths, dirPFx86);
+		}
+
+		// Adds every installed version of every shared framework (Microsoft.NETCore.App,
+		// Microsoft.WindowsDesktop.App, Microsoft.AspNetCore.App, ...) found under
+		// <programFiles>\dotnet\shared. A module can need more than one at once (a WinForms/
+		// WPF app needs both NETCore.App and WindowsDesktop.App, for example), so all of them
+		// are added rather than trying to guess which one a given reference needs.
+		static void AddDotNetSharedDirs(IList<string> paths, string programFilesPath) {
+			if (string.IsNullOrEmpty(programFilesPath))
+				return;
+			try {
+				var sharedDir = new DirectoryInfo(Path.Combine(programFilesPath, Path.Combine("dotnet", "shared")));
+				if (!sharedDir.Exists)
+					return;
+				foreach (var frameworkDir in sharedDir.GetDirectories()) {
+					foreach (var versionDir in frameworkDir.GetDirectories()) {
+						if (Regex.IsMatch(versionDir.Name, @"^\d+(?:\.\d+){1,3}"))
+							paths.Add(versionDir.FullName);
+					}
+				}
+			}
+			catch {
+			}
 		}
 
 		static void AddOtherAssemblySearchPaths(IList<string> paths, string path) {
